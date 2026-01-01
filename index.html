@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Happy New Year Simran</title>
+    <style>
+        /* --- IMPORT FONTS --- */
+        @import url('https://fonts.googleapis.com/css2?family=Pacifico&family=Patrick+Hand&display=swap');
+
+        /* --- RESET & BASICS --- */
+        * { box-sizing: border-box; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #020111 0%, #0d1b2a 40%, #1b263b 100%);
+            color: #e0f7fa;
+        }
+
+        /* --- TYPOGRAPHY --- */
+        h1, h2, h3 { margin: 0; font-weight: normal; }
+        .glow-text { text-shadow: 0 0 10px rgba(100, 200, 255, 0.8), 0 0 20px rgba(100, 200, 255, 0.6); }
+        .highlight { color: #64ffda; font-weight: bold; }
+        .big-name {
+            font-family: 'Pacifico', cursive;
+            font-size: 4rem;
+            color: #b3e5fc;
+            text-shadow: 0 0 15px rgba(179, 229, 252, 0.8);
+        }
+
+        /* --- CANVAS LAYER --- */
+        #fxCanvas {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* --- PAGES SYSTEM --- */
+        .page {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            opacity: 0; pointer-events: none;
+            transform: scale(1.1);
+            transition: opacity 1s ease, transform 1s ease;
+            z-index: 10;
+            padding: 20px;
+            text-align: center;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+        .page.active {
+            opacity: 1; pointer-events: auto;
+            transform: scale(1);
+            z-index: 20;
+        }
+
+        /* --- PAGE 0: COUNTDOWN --- */
+        #page0 .timer { font-size: 4rem; font-weight: bold; font-style: italic; color: #81d4fa; animation: pulse 1s infinite; }
+        #page0 .sub-text { font-size: 1.5rem; opacity: 0.9; margin-top: 10px; }
+
+        /* --- FLOATING EMOJIS --- */
+        .floater {
+            position: absolute;
+            animation: floatUp 10s linear infinite;
+            opacity: 0.7;
+            font-size: 2.5rem;
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        /* --- PAGE 1: MAIN MESSAGE --- */
+        #page1 h1 { font-size: 3.5rem; line-height: 1.2; margin-bottom: 20px; color: #fff; text-shadow: 0 0 10px #2196f3; }
+        #page1 .swipe-hint { margin-top: 50px; font-size: 1.2rem; animation: fadeInOut 2s infinite; color: #b3e5fc; text-shadow: 1px 1px 2px #000; }
+
+        /* --- VINTAGE DIARY STYLE --- */
+        .diary-paper {
+            background-color: #fffdf5;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.5) 1px, transparent 1px),
+                url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSIjZmZmZGY1Ii8+CjxyZWN0IHdpZHRoPSIxIiBoZWlnaHQ9IjEiIGZpbGw9InJnYmEoMCwwLDAsMC4wNSkiLz4KPC9zdmc+');
+            color: #2c3e50;
+            padding: 40px 25px;
+            width: 90%; max-width: 400px;
+            height: 70vh;
+            box-shadow: inset 20px 0 40px rgba(0,0,0,0.1), 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+            transform: rotate(-1deg);
+            display: flex; flex-direction: column;
+            overflow: hidden;
+            border-radius: 4px;
+            border: 1px solid #b3e5fc;
+        }
+        .diary-paper::before {
+            content: ''; position: absolute; left: 15px; top: 0; bottom: 0; width: 2px; background: rgba(0,0,0,0.1);
+        }
+        .hole { position: absolute; left: 16px; width: 12px; height: 12px; background: #0d1b2a; border-radius: 50%; box-shadow: inset 1px 1px 3px rgba(0,0,0,0.5); }
+        .hole:nth-child(1) { top: 30px; } .hole:nth-child(2) { top: 50%; } .hole:nth-child(3) { bottom: 30px; }
+        .burnt-edge {
+            position: absolute; right: 0; top: 0; bottom: 0; width: 30px;
+            background: linear-gradient(90deg, transparent, rgba(100, 181, 246, 0.2), rgba(33, 150, 243, 0.3));
+            clip-path: polygon(20% 0%, 80% 5%, 40% 10%, 90% 20%, 30% 30%, 100% 40%, 20% 50%, 90% 60%, 30% 70%, 80% 80%, 20% 90%, 100% 100%);
+        }
+        .cursor { display: inline-block; width: 3px; height: 1.3em; background-color: #0288d1; animation: blink 0.8s infinite; vertical-align: middle; }
+        #diary-content { 
+            font-size: 1.4rem; line-height: 1.6; white-space: pre-wrap; flex-grow: 1; overflow-y: auto; 
+            font-family: 'Patrick Hand', cursive; font-weight: bold; color: #1a237e;
+        }
+
+        /* --- PAGE 3: MEMORIES --- */
+        #page3 h2 { font-family: 'Pacifico', cursive; font-size: 2.5rem; margin-bottom: 20px; color: #81d4fa; text-shadow: 0 0 10px rgba(129, 212, 250, 0.5); }
+        .memories-wrapper { width: 100%; display: flex; flex-direction: column; align-items: center; height: 80vh; }
+        .scroll-container {
+            width: 100%; height: 100%; overflow-x: auto; overflow-y: hidden; display: flex;
+            scroll-snap-type: x mandatory; scroll-behavior: smooth; -webkit-overflow-scrolling: touch;
+            -ms-overflow-style: none; scrollbar-width: none;
+        }
+        .scroll-container::-webkit-scrollbar { display: none; }
+        .memory-img { width: 100vw; height: 100%; flex-shrink: 0; object-fit: cover; scroll-snap-align: center; }
+        .next-btn {
+            position: absolute; bottom: 110px; background: rgba(100, 255, 218, 0.2); border: 1px solid #64ffda;
+            color: #64ffda; padding: 8px 25px; border-radius: 30px; font-family: 'Pacifico', cursive; font-size: 1.2rem;
+            cursor: pointer; z-index: 30; box-shadow: 0 0 10px rgba(100, 255, 218, 0.2); transition: all 0.3s; pointer-events: auto;
+        }
+        .next-btn:active { background: rgba(100, 255, 218, 0.5); transform: scale(0.95); }
+        .progress-dots { position: absolute; bottom: 80px; display: flex; gap: 10px; z-index: 30; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.3); transition: 0.3s; }
+        .dot.active { background: #64ffda; transform: scale(1.3); box-shadow: 0 0 10px #64ffda;}
+        .lock-msg { position: absolute; bottom: 30px; font-size: 1.1rem; color: #b0bec5; animation: pulse 2s infinite; background: rgba(13, 27, 42, 0.8); padding: 8px 20px; border-radius: 20px; border: 1px solid rgba(129, 212, 250, 0.3); }
+        .lock-msg.unlocked { color: #64ffda; animation: none; border: 1px solid #64ffda; }
+
+        /* --- PAGE 4: MUSIC --- */
+        .music-section-bg {
+            position: absolute; width: 100%; height: 100%; top:0; left:0; z-index: -1;
+            background: linear-gradient(180deg, #0d1b2a 0%, #1b263b 100%);
+            background-image: radial-gradient(circle at 20% 30%, rgba(33, 150, 243, 0.1) 0%, transparent 20%), radial-gradient(circle at 80% 70%, rgba(156, 39, 176, 0.1) 0%, transparent 20%);
+        }
+        .music-grid { display: flex; flex-direction: column; gap: 20px; width: 90%; max-width: 400px; z-index: 2;}
+        .music-card {
+            background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px); padding: 20px;
+            border-radius: 20px; border: 1px solid rgba(129, 212, 250, 0.3);
+            display: flex; align-items: center; justify-content: space-between;
+            transition: transform 0.2s; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        .music-card:active { transform: scale(0.95); background: rgba(255, 255, 255, 0.2); }
+        .music-info { text-align: left; }
+        .music-title { font-size: 1.4rem; font-family: 'Pacifico', cursive; color: #81d4fa; margin-bottom: 5px; }
+        /* Visualizer Styles */
+        .visualizer { display: flex; gap: 3px; height: 20px; align-items: flex-end; }
+        .bar { width: 4px; background-color: #64ffda; height: 5px; border-radius: 2px; transition: height 0.1s ease; }
+        .music-card.playing .bar { animation: equalize 0.8s infinite ease-in-out; }
+        .music-card.playing .bar:nth-child(1) { animation-delay: 0.1s; }
+        .music-card.playing .bar:nth-child(2) { animation-delay: 0.3s; }
+        .music-card.playing .bar:nth-child(3) { animation-delay: 0.0s; }
+        .music-card.playing .bar:nth-child(4) { animation-delay: 0.4s; }
+        .music-card.playing .bar:nth-child(5) { animation-delay: 0.2s; }
+        .play-btn { font-size: 2.5rem; cursor: pointer; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.1)); }
+
+        /* --- PAGE 5: FINAL WISH --- */
+        .final-wish { 
+            font-size: 1.8rem; line-height: 1.5; margin-bottom: 30px; color: #e0f7fa; 
+            font-family: 'Pacifico', cursive; text-align: center; text-shadow: 0 0 10px rgba(129, 212, 250, 0.5);
+        }
+        .seal-btn {
+            background: linear-gradient(45deg, #d63384, #ff69b4);
+            border: none; padding: 15px 50px; font-size: 1.8rem; color: white; border-radius: 50px;
+            font-family: 'Pacifico', cursive; cursor: pointer; box-shadow: 0 5px 20px rgba(214, 51, 132, 0.4);
+            animation: floatBtn 3s infinite ease-in-out;
+        }
+        .love-btn {
+            background: linear-gradient(45deg, #ff69b4, #ff1493);
+            border: none; padding: 15px 40px; font-size: 1.5rem; color: white; border-radius: 50px;
+            font-family: 'Pacifico', cursive; cursor: pointer; box-shadow: 0 5px 20px rgba(255, 105, 180, 0.4);
+            margin-top: 20px; display: none; /* Hidden initially */
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .replay-btn {
+            background: transparent; border: 2px solid #fff; padding: 10px 30px; font-size: 1rem; color: white;
+            border-radius: 30px; font-family: 'Patrick Hand', cursive; cursor: pointer; margin-top: 30px;
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.8; transform: scale(0.95); } }
+        @keyframes floatUp { 0% { transform: translateY(110vh) rotate(0deg); } 100% { transform: translateY(-10vh) rotate(360deg); } }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+        @keyframes fadeInOut { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+        @keyframes floatBtn { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+        @keyframes popIn { 0% { opacity: 0; transform: scale(0.5); } 100% { opacity: 1; transform: scale(1); } }
+        @keyframes equalize { 0% { height: 5px; } 50% { height: 25px; } 100% { height: 5px; } }
+        @keyframes floatUpHeart { 0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; } 100% { transform: translate(-50%, -150%) scale(1.5); opacity: 0; } }
+        
+        @keyframes shakeAnim { 
+            10%, 90% { transform: translate3d(-2px, 0, 0); } 
+            20%, 80% { transform: translate3d(4px, 0, 0); } 
+            30%, 50%, 70% { transform: translate3d(-8px, 0, 0); } 
+            40%, 60% { transform: translate3d(8px, 0, 0); } 
+        }
+        .shake { animation: shakeAnim 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        
+        .flash { animation: flashAnim 0.2s ease-out; }
+        @keyframes flashAnim { 0% { background-color: #fff; } 100% { background-color: transparent; } }
+
+    </style>
+</head>
+<body>
+
+    <!-- Canvas for FX -->
+    <canvas id="fxCanvas"></canvas>
+
+    <!-- Background Floating Emojis Container -->
+    <div id="emojis-container"></div>
+
+    <!-- PAGE 0: COUNTDOWN -->
+    <section id="page0" class="page active">
+        <div class="timer">Celebration starts in 3</div>
+        <div class="sub-text">Get ready Shiru...</div>
+    </section>
+
+    <!-- PAGE 1: CELEBRATION MESSAGE -->
+    <section id="page1" class="page">
+        <h1>Happy New Year,<br><span class="big-name">Simran</span> 🎆</h1>
+        <div class="swipe-hint">Swipe Up for your surprise</div>
+    </section>
+
+    <!-- PAGE 2: SPECIAL MESSAGE (DIARY) -->
+    <section id="page2" class="page">
+        <div class="diary-paper">
+            <div class="burnt-edge"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            <div id="diary-content"></div><span class="cursor"></span>
+        </div>
+    </section>
+
+    <!-- PAGE 3: MEMORIES -->
+    <section id="page3" class="page">
+        <h2>Memories</h2>
+        <div class="memories-wrapper">
+            <div class="scroll-container" id="memories-scroll">
+                <img src="photo1.jpg" class="memory-img" alt="Memory 1">
+                <img src="photo2.jpg" class="memory-img" alt="Memory 2">
+                <img src="photo3.jpg" class="memory-img" alt="Memory 3">
+                <img src="photo4.jpg" class="memory-img" alt="Memory 4">
+            </div>
+            <button class="next-btn" id="memory-next-btn" onclick="manualScrollNext()">Next ➔</button>
+            <div class="progress-dots">
+                <div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div>
+            </div>
+            <div id="lock-msg" class="lock-msg">Viewing memories...</div>
+        </div>
+    </section>
+
+    <!-- PAGE 4: MUSIC -->
+    <section id="page4" class="page">
+        <div class="music-section-bg"></div>
+        <h2 style="margin-bottom:30px; color:#81d4fa; font-family:'Pacifico', cursive; text-shadow: 0 0 10px rgba(129, 212, 250, 0.5); z-index:2;">Music for You</h2>
+        <div class="music-grid">
+            <div class="music-card" onclick="toggleMusic(0)">
+                <div class="music-info">
+                    <div class="music-title">Love Melody</div>
+                    <div class="visualizer"><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div>
+                </div>
+                <div class="play-btn" id="btn0">▶️</div>
+            </div>
+            <div class="music-card" onclick="toggleMusic(1)">
+                <div class="music-info">
+                    <div class="music-title">Shiru's Beat</div>
+                    <div class="visualizer"><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div>
+                </div>
+                <div class="play-btn" id="btn1">▶️</div>
+            </div>
+            <div class="music-card" onclick="toggleMusic(2)">
+                <div class="music-info">
+                    <div class="music-title">Dreamy Night</div>
+                    <div class="visualizer"><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div></div>
+                </div>
+                <div class="play-btn" id="btn2">▶️</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PAGE 5: FINAL WISH -->
+    <section id="page5" class="page">
+        <div class="diary-paper" style="height:auto; min-height:50vh; padding-bottom: 40px;">
+            <div class="burnt-edge"></div>
+            <div class="hole"></div><div class="hole"></div><div class="hole"></div>
+            
+            <div id="final-wish-content" class="final-wish" style="color:#1a237e; text-shadow: none;">
+                Wishing you a year filled with:<br>
+                <span class="highlight" style="font-size:2.2rem; color:#d81b60;">Joy</span> &nbsp;
+                <span class="highlight" style="font-size:2.2rem; color:#d81b60;">Peace</span> &nbsp;
+                <span class="highlight" style="font-size:2.2rem; color:#d81b60;">Love</span>
+            </div>
+
+            <div id="sealed-message" style="display:none; text-align:center; margin-top:20px; font-family:'Patrick Hand', cursive; font-size:1.5rem; color:#1a237e;">
+                Happy new year my Shiru<br>
+                I wish u get everything what u dreamed in your life<br>
+                So stay happy! ❤️
+            </div>
+
+            <div style="text-align:center; margin-top:20px;">
+                <button class="seal-btn" id="seal-btn" onclick="sealMessage()">Seal</button>
+                <button class="love-btn" id="love-btn" onclick="sendLove(event)">Send your love</button>
+                <br>
+                <button class="replay-btn" onclick="replaySurprise()">Experience again</button>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        // --- CONFIG & STATE ---
+        const PAGES = document.querySelectorAll('.page');
+        const CANVAS = document.getElementById('fxCanvas');
+        const CTX = CANVAS.getContext('2d');
+        
+        let currentPage = 0;
+        let isAnimating = true;
+        let touchStartY = 0;
+        let isLocked = true; 
+        
+        const COLORS = ['#ff69b4', '#ff1493', '#ffffff', '#81d4fa', '#00bfff', '#adff2f'];
+
+        // --- INITIALIZATION ---
+        function init() {
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            createFloatingEmojis();
+            startCountdown();
+            animate();
+            setupInput();
+            setupMemorySlider();
+        }
+
+        function resizeCanvas() {
+            CANVAS.width = window.innerWidth;
+            CANVAS.height = window.innerHeight;
+        }
+
+        // --- NAVIGATION ---
+        function setupInput() {
+            document.addEventListener('touchstart', e => { touchStartY = e.touches[0].clientY; }, {passive: false});
+            document.addEventListener('touchend', e => {
+                const touchEndY = e.changedTouches[0].clientY;
+                handleSwipe(touchStartY, touchEndY);
+            }, {passive: false});
+
+            document.addEventListener('mousedown', e => { touchStartY = e.clientY; });
+            document.addEventListener('mouseup', e => { handleSwipe(touchStartY, e.clientY); });
+        }
+
+        function handleSwipe(start, end) {
+            if (currentPage === 0) return;
+            if (currentPage === 3 && isLocked) return; 
+
+            const diff = start - end;
+            if (diff > 50) changePage(1); 
+            else if (diff < -50) changePage(-1); 
+        }
+
+        function changePage(direction) {
+            const newIndex = currentPage + direction;
+            if (newIndex >= 0 && newIndex < PAGES.length) {
+                PAGES[currentPage].classList.remove('active');
+                currentPage = newIndex;
+                PAGES[currentPage].classList.add('active');
+                
+                if (currentPage === 2) startTyping();
+                if (currentPage === 3) startAutoScroll(); 
+                else stopAutoScroll(); 
+
+                if (currentPage === 5) triggerSlowConfetti();
+            }
+        }
+
+        // --- PAGE 0: COUNTDOWN (FIXED) ---
+        function startCountdown() {
+            let count = 3;
+            const timerEl = document.querySelector('#page0 .timer');
+            const subEl = document.querySelector('#page0 .sub-text');
+
+            function tick() {
+                if (count > 0) {
+                    timerEl.textContent = `Celebration starts in ${count}`;
+                    count--;
+                    setTimeout(tick, 1000);
+                } else {
+                    timerEl.textContent = "Happy New Year!";
+                    subEl.textContent = "Let's go Simran!";
+                    triggerMassiveBurst();
+                    setTimeout(() => changePage(1), 1500);
+                }
+            }
+            setTimeout(tick, 1000);
+        }
+
+        function triggerMassiveBurst() {
+            const flash = document.createElement('div');
+            flash.style.position = 'fixed'; flash.style.inset = '0'; flash.style.background = '#fff';
+            flash.style.zIndex = '9999'; flash.style.opacity = '0.8';
+            flash.classList.add('flash');
+            document.body.appendChild(flash);
+            setTimeout(() => flash.remove(), 500);
+            
+            document.documentElement.classList.add('shake');
+            setTimeout(() => document.documentElement.classList.remove('shake'), 500);
+            
+            for(let i=0; i<15; i++) {
+                setTimeout(() => createFirework(Math.random() * CANVAS.width, Math.random() * (CANVAS.height * 0.6), true), i * 200);
+            }
+        }
+
+        // --- PAGE 2: TYPING ---
+        const messageForSimran = "Dear Simran (Shiru),\n\nI wanted to take a moment to tell you how special you are. As fireworks light up the sky, I realize nothing shines brighter than your smile. This past year has been a journey, and having you in it made every moment beautiful.\n\nI hope this new year brings you as much happiness as you bring to the world.\n\nWith all my love...";
+        function startTyping() {
+            const el = document.getElementById('diary-content'); if (el.dataset.typed === "true") return; el.dataset.typed = "true";
+            let i = 0; const speed = 50; 
+            function typeChar() {
+                if (i < messageForSimran.length) {
+                    el.textContent += messageForSimran.charAt(i); i++; let delay = speed;
+                    if (['.', '\n', ','].includes(messageForSimran.charAt(i-1))) delay = speed * 8;
+                    if (messageForSimran.charAt(i-1) === ',') delay = speed * 4;
+                    setTimeout(typeChar, delay);
+                }
+            } typeChar();
+        }
+
+        // --- PAGE 3: MEMORIES ---
+        let autoScrollInterval;
+        let currentMemoryIndex = 0;
+        const totalMemories = 4;
+
+        function setupMemorySlider() {
+            const container = document.getElementById('memories-scroll');
+            const msg = document.getElementById('lock-msg');
+            const dots = document.querySelectorAll('.dot');
+            const nextBtn = document.getElementById('memory-next-btn');
+
+            container.addEventListener('scroll', () => {
+                const index = Math.round(container.scrollLeft / container.offsetWidth);
+                if (index !== currentMemoryIndex) {
+                    currentMemoryIndex = index;
+                    dots.forEach(d => d.classList.remove('active'));
+                    if(dots[currentMemoryIndex]) dots[currentMemoryIndex].classList.add('active');
+                    if (currentMemoryIndex === totalMemories - 1) {
+                        unlockMemories();
+                        nextBtn.style.display = 'none';
+                    } else {
+                        nextBtn.style.display = 'block';
+                    }
+                }
+            });
+
+            container.addEventListener('touchstart', stopAutoScroll, {passive: true});
+            container.addEventListener('mousedown', stopAutoScroll);
+
+            // Double tap to like
+            let lastTap = 0;
+            container.addEventListener('click', function(e) {
+                const currentTime = new Date().getTime();
+                const tapLength = currentTime - lastTap;
+                if (tapLength < 300 && tapLength > 0) {
+                    showFloatingHeart(e.clientX, e.clientY);
+                }
+                lastTap = currentTime;
+            });
+        }
+
+        function manualScrollNext() {
+            stopAutoScroll();
+            const container = document.getElementById('memories-scroll');
+            if (currentMemoryIndex < totalMemories - 1) {
+                const nextIndex = currentMemoryIndex + 1;
+                container.scrollTo({
+                    left: container.offsetWidth * nextIndex,
+                    behavior: 'smooth'
+                });
+            }
+        }
+
+        function startAutoScroll() {
+            if (isLocked === false) return; 
+            stopAutoScroll();
+            autoScrollInterval = setInterval(() => {
+                const container = document.getElementById('memories-scroll');
+                if (currentMemoryIndex < totalMemories - 1) {
+                    const nextIndex = currentMemoryIndex + 1;
+                    container.scrollTo({
+                        left: container.offsetWidth * nextIndex,
+                        behavior: 'smooth'
+                    });
+                } else {
+                    stopAutoScroll();
+                }
+            }, 3000); 
+        }
+
+        function stopAutoScroll() {
+            if (autoScrollInterval) {
+                clearInterval(autoScrollInterval);
+                autoScrollInterval = null;
+            }
+            if (currentPage === 3 && isLocked) {
+                 setTimeout(() => {
+                     if (currentPage === 3 && isLocked) startAutoScroll();
+                 }, 2000); 
+            }
+        }
+
+        function unlockMemories() {
+            isLocked = false;
+            stopAutoScroll(); 
+            const msg = document.getElementById('lock-msg');
+            msg.textContent = "Swipe up to continue ↑";
+            msg.classList.add('unlocked');
+            msg.style.color = "#64ffda";
+            msg.style.borderColor = "#64ffda";
+        }
+
+        // --- PAGE 4: MUSIC ---
+        let activeAudioIndex = -1;
+        const audioFiles = [new Audio('music1.mp3'), new Audio('music2.mp3'), new Audio('music3.mp3')];
+        function toggleMusic(index) {
+            if (navigator.vibrate) navigator.vibrate(50);
+            const cards = document.querySelectorAll('.music-card'); const btns = document.querySelectorAll('.play-btn');
+            if (activeAudioIndex === index) { audioFiles[index].pause(); cards[index].classList.remove('playing'); btns[index].textContent = "▶️"; activeAudioIndex = -1; return; }
+            audioFiles.forEach((audio, i) => { if (!audio.paused) { audio.pause(); audio.currentTime = 0; cards[i].classList.remove('playing'); btns[i].textContent = "▶️"; } });
+            const audio = audioFiles[index]; audio.play().catch(e => console.log("Audio play failed:", e)); cards[index].classList.add('playing'); btns[index].textContent = "⏸️"; activeAudioIndex = index;
+        }
+
+        // --- PAGE 5: SEAL & LOVE ---
+        function sealMessage() {
+            if (navigator.vibrate) navigator.vibrate([50, 50, 100]);
+            const initialWish = document.getElementById('final-wish-content');
+            const sealedMsg = document.getElementById('sealed-message');
+            const sealBtn = document.getElementById('seal-btn');
+            const loveBtn = document.getElementById('love-btn');
+
+            // Visual FX
+            triggerMassiveBurst(); 
+            
+            // UI Change
+            initialWish.style.display = 'none';
+            sealBtn.style.display = 'none';
+            
+            sealedMsg.style.display = 'block';
+            loveBtn.style.display = 'inline-block';
+        }
+
+        function sendLove(e) {
+            if (navigator.vibrate) navigator.vibrate([100]);
+            const rect = e.target.getBoundingClientRect();
+            const x = rect.left + rect.width / 2;
+            const y = rect.top; // Top of button
+
+            // Burst hearts from button
+            for(let i=0; i<30; i++) {
+                particles.push(new Particle(x, y, '#ff69b4', 'heart', {
+                    x: (Math.random() - 0.5) * 8,
+                    y: -(Math.random() * 8 + 4)
+                }));
+            }
+            // Also rain confetti globally
+            triggerSlowConfetti();
+        }
+
+        // --- REPLAY ---
+        function replaySurprise() {
+            location.reload();
+        }
+
+        // --- CANVAS SYSTEM (WITH STARS) ---
+        let particles = [];
+        let rockets = [];
+        let snowflakes = [];
+        let stars = [];
+
+        class Particle {
+            constructor(x, y, color, type, velocityOverride = null) {
+                this.x = x; this.y = y; this.color = color; this.type = type;
+                this.alpha = 1; this.decay = Math.random() * 0.015 + 0.005;
+                if (velocityOverride) { this.vx = velocityOverride.x; this.vy = velocityOverride.y; }
+                else {
+                    const angle = Math.random() * Math.PI * 2; const speed = Math.random() * 5 + 2;
+                    this.vx = Math.cos(angle) * speed; this.vy = Math.sin(angle) * speed;
+                }
+                this.gravity = 0.05; this.drag = 0.96;
+            }
+            update() {
+                this.vx *= this.drag; this.vy *= this.drag; this.vy += this.gravity;
+                this.x += this.vx; this.y += this.vy; this.alpha -= this.decay;
+                if (this.type === 'confetti') { this.rotation = (this.rotation || 0) + 0.1; this.vx += Math.sin(this.rotation) * 0.1; }
+            }
+            draw() {
+                CTX.save(); CTX.globalAlpha = this.alpha; CTX.fillStyle = this.color;
+                if (this.type === 'heart') drawHeartShape(CTX, this.x, this.y, 8);
+                else if (this.type === 'confetti') { CTX.translate(this.x, this.y); CTX.rotate(this.rotation || 0); CTX.fillRect(-3, -3, 6, 12); }
+                else { CTX.beginPath(); CTX.arc(this.x, this.y, 2.5, 0, Math.PI * 2); CTX.fill(); }
+                CTX.restore();
+            }
+        }
+
+        class Snowball {
+            constructor() { this.reset(true); }
+            reset(initial = false) {
+                this.x = Math.random() * CANVAS.width; this.y = initial ? Math.random() * CANVAS.height : -10;
+                this.size = Math.random() * 2.5 + 1.5; this.speed = Math.random() * 1 + 0.5;
+                this.drift = Math.random() * 0.5 - 0.25; this.opacity = Math.random() * 0.5 + 0.3;
+            }
+            update() { this.y += this.speed; this.x += this.drift; if (this.y > CANVAS.height) this.reset(); }
+            draw() {
+                CTX.save(); CTX.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
+                CTX.beginPath(); CTX.arc(this.x, this.y, this.size, 0, Math.PI * 2); CTX.fill(); CTX.restore();
+            }
+        }
+
+        class Star {
+            constructor() { this.reset(true); }
+            reset(initial = false) {
+                this.x = Math.random() * CANVAS.width; this.y = Math.random() * CANVAS.height;
+                this.size = Math.random() * 1.5 + 0.5; this.blinkSpeed = Math.random() * 0.05 + 0.01;
+                this.alpha = Math.random(); this.direction = Math.random() > 0.5 ? 1 : -1;
+            }
+            update() {
+                this.alpha += this.blinkSpeed * this.direction;
+                if (this.alpha >= 1 || this.alpha <= 0.2) this.direction *= -1;
+            }
+            draw() {
+                CTX.save(); CTX.fillStyle = `rgba(255, 255, 255, ${this.alpha})`;
+                CTX.beginPath(); CTX.arc(this.x, this.y, this.size, 0, Math.PI * 2); CTX.fill(); CTX.restore();
+            }
+        }
+
+        class Rocket {
+            constructor() {
+                this.x = Math.random() * CANVAS.width; this.y = CANVAS.height;
+                this.targetY = Math.random() * (CANVAS.height * 0.5); this.vx = (Math.random() - 0.5) * 2;
+                this.vy = -(Math.random() * 5 + 10); this.color = COLORS[Math.floor(Math.random() * COLORS.length)]; this.exploded = false;
+            }
+            update() { this.x += this.vx; this.y += this.vy; this.vy += 0.15; if (this.vy >= 0 || this.y <= this.targetY) this.explode(); }
+            draw() {
+                CTX.fillStyle = this.color; CTX.beginPath(); CTX.arc(this.x, this.y, 3, 0, Math.PI * 2); CTX.fill();
+                CTX.fillStyle = `rgba(255, 255, 255, 0.3)`; CTX.beginPath(); CTX.arc(this.x, this.y + 5, 2, 0, Math.PI * 2); CTX.fill();
+            }
+            explode() {
+                this.exploded = true;
+                for (let i = 0; i < 50; i++) particles.push(new Particle(this.x, this.y, this.color, 'spark'));
+                for(let i=0; i<8; i++) particles.push(new Particle(this.x, this.y, '#ff69b4', 'heart'));
+            }
+        }
+
+        function createFirework(x, y, massive = false) {
+            const color = COLORS[Math.floor(Math.random() * COLORS.length)]; const count = massive ? 150 : 50;
+            for (let i = 0; i < count; i++) particles.push(new Particle(x, y, color, Math.random() > 0.8 ? 'heart' : 'spark'));
+        }
+
+        function triggerSlowConfetti() { for(let i=0; i<100; i++) particles.push(new Particle(Math.random() * CANVAS.width, -20, '#81d4fa', 'confetti')); }
+
+        function drawHeartShape(ctx, x, y, size) {
+            ctx.beginPath(); const topCurveHeight = size * 0.3; ctx.moveTo(x, y + topCurveHeight);
+            ctx.bezierCurveTo(x, y, x - size / 2, y, x - size / 2, y + topCurveHeight);
+            ctx.bezierCurveTo(x - size / 2, y + (size + topCurveHeight) / 2, x, y + (size + topCurveHeight) / 2 + size / 2, x, y + size);
+            ctx.bezierCurveTo(x, y + (size + topCurveHeight) / 2 + size / 2, x + size / 2, y + (size + topCurveHeight) / 2, x + size / 2, y + topCurveHeight);
+            ctx.bezierCurveTo(x + size / 2, y, x, y, x, y + topCurveHeight); ctx.fill();
+        }
+
+        function showFloatingHeart(x, y) {
+            const heart = document.createElement('div');
+            heart.innerHTML = '❤️';
+            heart.style.position = 'fixed';
+            heart.style.left = x + 'px';
+            heart.style.top = y + 'px';
+            heart.style.fontSize = '3rem';
+            heart.style.color = '#ff69b4';
+            heart.style.pointerEvents = 'none';
+            heart.style.zIndex = '100';
+            heart.style.animation = 'floatUpHeart 1s ease-out forwards';
+            document.body.appendChild(heart);
+            setTimeout(() => heart.remove(), 1000);
+        }
+
+        function initSnow() { for(let i=0; i<100; i++) snowflakes.push(new Snowball()); }
+        function initStars() { for(let i=0; i<50; i++) stars.push(new Star()); }
+
+        function preloadImages() {
+            const sources = ['photo1.jpg', 'photo2.jpg', 'photo3.jpg', 'photo4.jpg'];
+            sources.forEach(src => { const img = new Image(); img.src = src; });
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            CTX.globalCompositeOperation = 'destination-out'; CTX.fillStyle = 'rgba(0, 0, 0, 0.2)'; CTX.fillRect(0, 0, CANVAS.width, CANVAS.height);
+            CTX.globalCompositeOperation = 'lighter';
+            
+            // Stars
+            stars.forEach(star => { star.update(); star.draw(); });
+            
+            // Snow
+            snowflakes.forEach(flake => { flake.update(); flake.draw(); });
+            
+            // Rockets & Fireworks
+            if (Math.random() < 0.03) rockets.push(new Rocket());
+            for (let i = rockets.length - 1; i >= 0; i--) { rockets[i].draw(); rockets[i].update(); if (rockets[i].exploded) rockets.splice(i, 1); }
+            for (let i = particles.length - 1; i >= 0; i--) { particles[i].draw(); particles[i].update(); if (particles[i].alpha <= 0) particles.splice(i, 1); }
+        }
+
+        // --- FLOATING EMOJIS ---
+        function createFloatingEmojis() {
+            const emojis = ['💖', '✨', '🌸', '💫', '🐻', '🎉', '❄️'];
+            const container = document.getElementById('emojis-container');
+            for(let i=0; i<20; i++) {
+                const el = document.createElement('div'); el.classList.add('floater');
+                el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                el.style.left = Math.random() * 100 + '%'; el.style.animationDuration = (Math.random() * 5 + 5) + 's'; el.style.animationDelay = Math.random() * 5 + 's';
+                container.appendChild(el);
+            }
+        }
+
+        window.onload = function() { init(); initSnow(); initStars(); preloadImages(); };
+    </script>
+</body>
+</html>
